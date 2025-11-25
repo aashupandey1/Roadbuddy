@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mechanic Dashboard</title>
+    <style>
+        body {
+            background: #0d0d0d;
+            font-family: 'Poppins', sans-serif;
+            color: white;
+            margin: 0;
+            padding: 0;
+            text-align: center;
+        }
+
+        .container {
+            width: 92%;
+            max-width: 550px;
+            margin: 25px auto;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 18px 20px;
+            margin-bottom: 22px;
+            border-radius: 14px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 0 25px rgba(255,180,0,0.4);
+            border: 1px solid rgba(255,180,0,0.35);
+        }
+
+        .heading {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #ffcc00;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            background: linear-gradient(90deg, #ffb300, #ff9500);
+            border: none;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            margin-top: 15px;
+            cursor: pointer;
+            font-size: 15px;
+            color: black;
+        }
+
+        input {
+            width: 95%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            margin-top: 8px;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid rgba(255,180,0,0.3);
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- USER DETAILS -->
+    <div class="card">
+        <div class="heading">👤 User Details</div>
+        <hr>
+        <p><b>Name:</b> {{ booking.fullname }}</p>
+        <p><b>Phone:</b> {{ booking.phone }}</p>
+        <p><b>Vehicle:</b> {{ booking.vehicle }}</p>
+        <p><b>Address:</b> {{ booking.address }}</p>
+        <p><b>Problem:</b> {{ booking.problem }}</p>
+    </div>
+
+    <!-- GOOGLE MAP BUTTON -->
+    <div class="card">
+        <div class="heading">📍 Navigation</div>
+        <button class="btn"
+        onclick="window.open(
+          'https://www.google.com/maps/dir/?api=1&destination={{ booking.address | urlencode }}',
+          '_blank'
+        );">
+        Open Google Maps
+        </button>
+    </div>
+
+    <!-- OTP -->
+    <div class="card">
+        <div class="heading">🔐 Enter OTP (From User)</div>
+        <input id="otp" placeholder="Enter 6-digit OTP">
+        <button class="btn" onclick="verifyOtp()">Verify OTP</button>
+    </div>
+
+</div>
+
+<!-- OTP Verification Script -->
+<script>
+function verifyOtp() {
+    const otp = document.getElementById("otp").value;
+    fetch(`/booking/{{ booking.id }}/verify_otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "otp=" + otp
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = data.redirect;
+        } else {
+            alert(data.message || "Invalid OTP");
+        }
+    });
+}
+</script>
+
+<!-- 🔥 FIXED LIVE LOCATION SENDER (Only Correct Route) -->
+<script>
+function sendLiveLocation() {
+    if (!navigator.geolocation) {
+        alert("Enable location to continue");
+        return;
+    }
+
+    navigator.geolocation.watchPosition(position => {
+        console.log("Sending location:", position.coords.latitude, position.coords.longitude);
+
+        fetch(`/booking/{{ booking.id }}/update_location`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                lat: position.coords.latitude.toString(),
+                lng: position.coords.longitude.toString()
+            })
+        });
+    }, error => {
+        console.error("GPS Error:", error);
+        alert("Turn ON Precise GPS mode & allow location access.");
+    }, {
+        enableHighAccuracy: true,
+        timeout: 5000,
+        maximumAge: 0
+    });
+}
+
+sendLiveLocation();
+</script>
+<script>
+function sendLocation(position) {
+    fetch("/update_mechanic_location/{{ booking.id }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+        })
+    });
+}
+
+function startLiveLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.watchPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+
+                fetch(`/update_mechanic_location/{{ booking.id }}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ lat, lng })
+                });
+            },
+            (err) => console.error(err),
+            { enableHighAccuracy: true }
+        );
+    }
+}
+startLiveLocation();
+
+</script>
+
+
+</body>
+</html>

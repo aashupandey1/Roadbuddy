@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment Success | RoadBuddy</title>
+
+<style>
+    body {
+        background:#0d0d0d;
+        font-family:"Poppins",sans-serif;
+        color:white;
+        text-align:center;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        height:100vh;
+        overflow:hidden;
+    }
+
+    .container {
+        animation: fadeIn 1s ease forwards;
+    }
+
+    @keyframes fadeIn {
+        from {opacity:0; transform:scale(0.8);}
+        to {opacity:1; transform:scale(1);}
+    }
+
+    .tick-circle {
+        width:120px;
+        height:120px;
+        border-radius:50%;
+        background:#28a745;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        margin:auto;
+        animation:pulse 1.2s infinite;
+        box-shadow:0 0 25px rgba(40,167,69,0.6);
+    }
+
+    @keyframes pulse {
+        0% {transform:scale(1);}
+        50% {transform:scale(1.1);}
+        100% {transform:scale(1);}
+    }
+
+    .tick {
+        font-size:65px;
+        font-weight:bold;
+        color:#fff;
+    }
+
+    h2 {
+        margin-top:25px;
+        font-size:26px;
+        color:#ffae00;
+    }
+
+    p {
+        margin-top:5px;
+        font-size:16px;
+        color:#bfbfbf;
+    }
+
+    .btn {
+        margin-top:22px;
+        padding:12px 30px;
+        background:#ffae00;
+        color:black;
+        border:none;
+        border-radius:10px;
+        font-size:18px;
+        cursor:pointer;
+        font-weight:600;
+        transition:0.3s;
+    }
+
+    .btn:hover {
+        background:#ffc440;
+        transform:scale(1.05);
+    }
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+    <div class="tick-circle">
+        <div class="tick">✔</div>
+    </div>
+
+    <h2>Payment Verified Successfully!</h2>
+    <p>Your booking is confirmed 🎉</p>
+
+</div>
+
+<!-- Success Sound -->
+<audio id="successSound" src="/static/success.mp3" preload="auto"></audio>
+
+<script>
+    // Play success sound
+    document.getElementById("successSound").play().catch(() => {
+        console.log("Autoplay blocked.");
+    });
+
+    // Redirect after 5 seconds
+    setTimeout(() => {
+        window.location.href = "/mechanic_dashboard";
+    }, 5000);
+</script>
+
+</body>
+</html>

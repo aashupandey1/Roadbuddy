@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Dashboard | RoadBuddy</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- LEAFLET MAPS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"/>
+    <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+
+    <style>
+        body { background:#0d0d0d; color:white; font-family:"Poppins",sans-serif; margin:0; padding:0; }
+
+        .container-box {
+            max-width: 600px; margin:20px auto; background:#1a1a1a; padding:20px;
+            border-radius:14px; box-shadow:0 0 25px rgba(255,184,0,0.5);
+        }
+
+        .section { background:#111; padding:18px; border-radius:12px; margin-top:18px; }
+        .row { display:flex; align-items:center; gap:20px; }
+
+        .photo { width:120px; height:140px; object-fit:cover; border-radius:10px; border:3px solid #ffae00; }
+
+        .btn { width:100%; padding:14px; background:#ffae00; border:none; border-radius:8px; margin-top:15px;
+            font-weight:bold; font-size:16px; cursor:pointer; color:black;
+        }
+
+        #map { height:320px; width:100%; background:#222; border-radius:12px; margin-top:10px; }
+        #waiting-msg { text-align:center; margin-top:8px; color:#ffae00; font-size:14px; }
+
+        .rb-pin { font-size:26px; transform:translate(-50%,-100%); animation:rb-bounce 1s infinite alternate; }
+        .rb-pin-mech { filter: drop-shadow(0 0 6px rgba(255,174,0,0.9)); }
+        .rb-pin-user { filter: drop-shadow(0 0 6px rgba(0,255,127,0.8)); }
+
+        @keyframes rb-bounce {
+            from { transform:translate(-50%,-100%) translateY(0); }
+            to   { transform:translate(-50%,-100%) translateY(-6px); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-box">
+
+    <div class="section">
+        <h2>🔧 Mechanic Assigned</h2>
+        <div class="row">
+            <img src="{{ mechanic.photo_url }}" class="photo">
+            <div>
+                <p><b>Name:</b> {{ mechanic.full_name }}</p>
+                <p><b>Phone:</b> {{ mechanic.phone }}</p>
+                <p><b>ID:</b> {{ mechanic.id }}</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>🔐 End Service OTP</h3>
+        <p style="font-size:26px; text-align:center; color:#ffae00; font-weight:bold;">{{ booking.otp }}</p>
+    </div>
+
+    <div class="section">
+        <h3>💵 PAYMENT</h3>
+        <button class="btn" onclick="window.location.href='/scan_qr'">
+    CLICK TO SCAN QR
+</button>
+
+
+    </div>
+
+<div class="section">
+    <h3>🚗 TRACK MECHANIC</h3>
+    <button class="btn" onclick="openLiveMap()">OPEN LIVE MAP</button>
+
+</div>
+<script>
+function startPayment() {
+    window.location.href = "upi://pay?pa=mechanic@upi&pn=Mechanic&am=500&cu=INR";
+
+    // After user returns from UPI app → go to success page
+    setTimeout(() => {
+        window.location.href = "/success_payment";
+    }, 5000);  // wait 5 seconds (enough for payment)
+}
+</script>
+
+<script>
+    
+function openLiveMap() {
+    window.location.href = "/live_tracking/{{ booking.id }}";
+}
+
+</script>
+
+
+<script>
+let map, userMarker, mechMarker, routeLine, firstFit = true;
+
+const userLat = parseFloat("{{ booking.user_lat or '' }}");
+const userLng = parseFloat("{{ booking.user_lng or '' }}");
+
+function initMap() {
+
+    // Default fallback if coordinates are missing
+    let defaultLat = 28.6139;  // New Delhi
+    let defaultLng = 77.2090;
+
+    let centerLat = !isNaN(userLat) ? userLat : defaultLat;
+    let centerLng = !isNaN(userLng) ? userLng : defaultLng;
+
+    map = L.map("map").setView([centerLat, centerLng], 15);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const userIcon = L.divIcon({
+        html:`<div class='emoji-pin'>📍</div>`,
+        iconSize:[30,30], iconAnchor:[15,30]
+    });
+
+    userMarker = L.marker([centerLat, centerLng], {icon:userIcon})
+      .addTo(map)
+      .bindPopup("You");
+}
+
+async function pollMechanicLocation() {
+    try {
+        const res = await fetch(`/booking/{{ booking.id }}/location_data`);
+        const data = await res.json();
+
+        const mechLat = parseFloat(data.lat);
+        const mechLng = parseFloat(data.lng);
+
+        if (isNaN(mechLat) || isNaN(mechLng)) return;
+
+        document.getElementById("waiting-msg").style.display = "none";
+
+        const mechIcon = L.divIcon({
+            className: "rb-pin-mech",
+            html: '<div class="rb-pin rb-pin-mech">🧑🏻‍🔧</div>',
+            iconSize: [30, 30],
+            iconAnchor: [15, 30]
+        });
+
+        if (!mechMarker) {
+            mechMarker = L.marker([mechLat, mechLng], { icon: mechIcon })
+                .addTo(map)
+                .bindPopup("Mechanic is here 🧑🏻‍🔧");
+        } else {
+            mechMarker.setLatLng([mechLat, mechLng]);
+        }
+
+        if (!isNaN(userLat) && !isNaN(userLng)) {
+            const points = [[userLat, userLng], [mechLat, mechLng]];
+
+            if (routeLine) routeLine.setLatLngs(points);
+            else routeLine = L.polyline(points, {
+                color: "#ffae00",
+                weight: 4,
+                dashArray: "6,8"
+            }).addTo(map);
+
+            if (firstFit) {
+                firstFit = false;
+                map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
+            }
+        }
+
+    } catch (err) { console.error("Live location error:", err); }
+}
+
+initMap();
+pollMechanicLocation();
+setInterval(pollMechanicLocation, 5000);
+</script>
+
+</body>
+</html>

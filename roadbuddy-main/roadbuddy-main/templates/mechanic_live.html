@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>QR Scanner | RoadBuddy</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        body { background:#0d0d0d; color:white; font-family:"Poppins",sans-serif; text-align:center; padding:20px; }
+        h2 { color:#ffae00; }
+        #reader { width: 300px; margin:auto; border-radius:12px; overflow:hidden; box-shadow:0 0 15px rgba(255,193,7,0.5); }
+        .btn { background:#ffae00; padding:12px 15px; border-radius:10px; display:block; width:90%; margin:18px auto;
+               color:black; font-weight:bold; text-decoration:none; }
+    </style>
+    
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body>
+
+<h2>📷 Scan Payment QR Code</h2>
+<p>Ask user to show payment QR</p>
+
+<div id="reader"></div>
+
+<script>
+function onScanSuccess(decodedText) {
+    console.log("QR Result:", decodedText);
+
+    fetch(`/booking/{{ booking_id }}/confirm_payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ payment_ref: decodedText })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            alert("💰 Payment Verified Successfully!");
+            window.location.href = "/mechanic_done/{{ booking_id }}";
+        } else {
+            alert("Payment verification failed");
+        }
+    });
+}
+
+const html5QrCode = new Html5Qrcode("reader");
+html5QrCode.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: 250 },
+    onScanSuccess
+);
+</script>
+
+</body>
+</html>
